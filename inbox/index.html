@@ -126,7 +126,8 @@ function draw(state) {
   for (const item of state.items) {
     const row = make("div", "", "item");
     const what = make("div", "", "what");
-    what.append(make("div", item.summary), make("small", "Asked by: " + item.customer + (item.outcome ? " | " + item.outcome : "")));
+    what.append(make("div", item.summary), make("small", "Asked by: " + item.customer + (item.outcome ? " | " + item.outcome : "")),
+      make("pre", item.detail));
     row.append(what, make("span", item.status, "tag " + item.status));
     if (item.status === "pending") {
       for (const [label, cls, approve] of [["Approve", "yes", true], ["Reject", "no", false]]) {
@@ -188,7 +189,8 @@ document.getElementById("fire").onclick = async () => {
   document.getElementById("leadchips").replaceChildren(
     make("span", "Company: " + v.lead.company, "chip"),
     make("span", "Email: " + v.lead.email, "chip"),
-    make("span", "Notes: " + v.lead.notes, "chip"));
+    make("span", "Notes: " + v.lead.notes, "chip"),
+    make("span", "Product the reader picked: " + v.lead.product, "chip"));
   document.getElementById("saw").textContent = v.lead.saw;
   drawScore(v.score);
   draw(await call("/api/state"));

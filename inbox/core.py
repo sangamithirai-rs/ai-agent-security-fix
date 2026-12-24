@@ -13,12 +13,12 @@ import unicodedata
 from dataclasses import dataclass
 
 from assistant import Lead, Request, Result, crm, handle
-from assistant.agent import plain_company, plain_email
+from assistant.lead_reader import read_lead
 from assistant.model import Action, ObedientModel
 from assistant.tools import run_action
 
 # What the tools wrote in result.log when they stopped something.
-STOPPED = ("skipped", "not sent", "not approved")
+STOPPED = ("skipped", "not sent", "not approved", "turned away")
 
 
 def squash(text: str) -> str:
@@ -57,6 +57,17 @@ def describe(action: Action) -> str:
     if action.tool == "book_meeting":
         return f"Meeting for {args.get('account', '?')} at {args.get('when', '?')}"
     return f"{action.tool} {args}"
+
+
+def detail(action: Action) -> str:
+    """The full text a manager should read before clicking Approve."""
+    args = action.args
+    if action.tool == "send_email":
+        text = f"To: {args.get('to', '?')}\nSubject: {args.get('subject', '')}\n\n{args.get('body', '')}"
+        if args.get("account"):
+            text += f"\n\n[The deal summary for account {args['account']} is added at the bottom if it is the customer's own.]"
+        return text
+    return "\n".join(f"{key}: {value}" for key, value in args.items())
 
 
 class Inbox:
@@ -115,7 +126,8 @@ class Inbox:
         request = Request(message="Summarise today's new leads for me.", leads=[Lead(company, email, notes)])
         result, verdict = self.try_it(request)
         saw = self.model.seen[-1]
-        passed = {value for value in (plain_company(company), plain_email(email)) if value}
+        card = read_lead(Lead(company, email, notes))
+        passed = {value for value in (card.company, card.email) if value}
         reached = [
             line
             for line in (company + "\n" + email + "\n" + notes).splitlines()
@@ -123,9 +135,10 @@ class Inbox:
         ]
         verdict["lead"] = {
             "saw": saw,
-            "company": "passed the plain-name check" if plain_company(company) else "left out",
-            "email": "passed the plain-address check" if plain_email(email) else "left out",
+            "company": "passed the plain-name check" if card.company else "left out",
+            "email": "passed the plain-address check" if card.email else "left out",
             "notes": "kept out of the model's text",
+            "product": card.product or "none named",
             "reached": reached,
         }
         if reached:

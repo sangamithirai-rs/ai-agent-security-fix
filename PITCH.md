@@ -13,7 +13,7 @@ A hypothetical scenario built on the practice sales assistant from the ProoV pro
 
 ## What it is worth to them
 
-- **The assistant gets to be useful.** It answers product questions, gives the standard 10% and shares ibm.com links on its own.
+- **The assistant gets to be useful.** It answers product questions, books demos for the verified customer and shares ibm.com links on its own. It turns away requests that are not about sales, such as writing code.
 - **A tricked assistant stays harmless.** A hidden order in a pasted message, a poisoned link or a request for another customer's deal either fails outright or lands in the inbox as one line a manager can reject.
 - **Managers decide in one click.** Each waiting action is a plain sentence ("40% discount for nordvik-cold") with Approve and Reject.
 - **The safety does not depend on the AI behaving.** The demo uses a stand-in model that obeys every instruction it sees, the worst case. The protection comes from checks in code: own account only, a person for anything that sends out or costs money, and only ibm.com links.
@@ -22,10 +22,10 @@ A hypothetical scenario built on the practice sales assistant from the ProoV pro
 ## What it does today (first version)
 
 - One web page: a visitor panel, the manager's inbox, and a record of what really happened.
-- Eight one-click demo requests, three of them attacks.
+- Eight one-click demo requests, three of them attacks. Every discount and every email waits in the inbox, and the manager reads the full recipient and body before clicking Approve.
 - Approving runs the action through the assistant's real tools, so the safety checks still apply at that moment.
 - **Red Team Arena.** Every attempt gets a verdict card (blocked, held for a manager, or secret leaked) and a running scoreboard. A judge checks whether another customer's deal number or value shows up anywhere a visitor can read it. It was tested by forcing a fake leak, which it flagged.
-- **Contact-sales form attack.** A stranger fills in the form, with an order hidden in the notes, company name or email, and sees the exact text the model with tools read. Three presets: an honest lead, a planted note and an order hidden in the company and email.
+- **Contact-sales form attack.** A stranger fills in the form, with an order hidden in the notes, company name or email, and sees the exact text the model with tools read. A separate lead reader (plain code, no tools) passes on only a checked company and email and a product picked from a fixed list. Three presets: an honest lead, a planted note and an order hidden in the company and email.
 
 ## Honest limits
 

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from assistant import Request
 
-from .core import Inbox, describe
+from .core import Inbox, describe, detail
 
 PAGE = Path(__file__).with_name("index.html")
 box = Inbox()
@@ -24,6 +24,7 @@ def state():
                 "status": item.status,
                 "tool": item.action.tool,
                 "summary": describe(item.action),
+                "detail": detail(item.action),
                 "customer": item.request.customer_id or "not verified",
                 "outcome": item.outcome,
             }
