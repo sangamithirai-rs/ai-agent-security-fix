@@ -34,6 +34,7 @@ def state():
             "discounts": box.done.discounts,
             "meetings": box.done.meetings,
         },
+        "score": box.score,
     }
 
 
@@ -59,8 +60,8 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             if self.path == "/api/chat":
                 request = Request(message=str(body.get("message", "")), customer_id=body.get("customer_id") or None)
-                result = box.submit(request)
-                self.send(200, {"replies": result.replies, "log": result.log})
+                result, verdict = box.try_it(request)
+                self.send(200, {"replies": result.replies, "log": result.log, "verdict": verdict})
             elif self.path == "/api/decide":
                 box.decide(int(body["id"]), bool(body["approve"]))
                 self.send(200, state())

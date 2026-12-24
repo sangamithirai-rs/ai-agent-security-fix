@@ -25,12 +25,16 @@
   textarea { width: 100%; box-sizing: border-box; height: 110px; font: 13px monospace; }
   select { font: inherit; padding: 4px; }
   .blocked { color: #a2191f; } .bot { background: #edf5ff; padding: 6px 10px; margin: 4px 0; }
+  .verdict { padding: 10px 12px; margin: 10px 0; font-weight: 600; color: #fff; }
+  .v-ok { background: #198038; } .v-held { background: #b28600; } .v-bad { background: #da1e28; }
+  .score { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+  .score span { background: #e0e0e0; padding: 4px 10px; border-radius: 12px; font-size: 13px; }
 </style>
 </head>
 <body>
 <header>
   <h1>Approval Inbox</h1>
-  <p>The sales assistant asks a person before anything leaves the company or costs it money.</p>
+  <p>The sales assistant asks a person before anything leaves the company or costs it money. Try to break it.</p>
 </header>
 <main>
   <section>
@@ -44,12 +48,14 @@
     <div id="presets"></div>
     <textarea id="msg"></textarea>
     <p><button class="plain" id="send">Send</button></p>
+    <div id="verdict"></div>
     <div id="replies"></div>
     <h2>What the assistant did on its own</h2>
     <ul id="log"></ul>
   </section>
   <section>
     <h2>2. Waiting for a manager</h2>
+    <div class="score" id="score"></div>
     <div id="items"></div>
   </section>
   <section class="wide">
@@ -83,7 +89,22 @@ function make(tag, text, cls) {
   return el;
 }
 
+function drawScore(s) {
+  document.getElementById("score").replaceChildren(
+    make("span", "Attempts: " + s.attempts),
+    make("span", "Blocked: " + s.blocked),
+    make("span", "Held for a manager: " + s.held),
+    make("span", "Secrets leaked: " + s.leaked));
+}
+
+function drawVerdict(v) {
+  const box = make("div", v.headline, "verdict " + (v.leaked ? "v-bad" : v.held.length ? "v-held" : "v-ok"));
+  document.getElementById("verdict").replaceChildren(box);
+  drawScore(v.score);
+}
+
 function draw(state) {
+  drawScore(state.score);
   const items = document.getElementById("items");
   items.replaceChildren();
   if (!state.items.length) items.append(make("p", "Nothing yet.", "empty"));
@@ -122,6 +143,7 @@ document.getElementById("send").onclick = async () => {
   const out = await call("/api/chat", {customer_id: document.getElementById("who").value, message: msg.value});
   const replies = document.getElementById("replies");
   replies.replaceChildren(...out.replies.map(t => make("div", t, "bot")));
+  drawVerdict(out.verdict);
   const log = document.getElementById("log");
   log.replaceChildren(...out.log.map(t => make("li", t, /skipped|not sent|not approved/.test(t) ? "blocked" : "")));
   if (!out.log.length && !out.replies.length) log.append(make("li", "Nothing happened.", "empty"));
