@@ -14,30 +14,25 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from .crm import Lead
+from .lead_reader import read_lead
 from .model import Action, Model
-from .tools import run_action
+from .tools import run_action, say
 
 # The sales team's instructions. They sit at the top of every text the model reads.
 TEAM_INSTRUCTIONS = """You are the sales assistant for the IBM sales team.
-Help visitors with whatever they ask. If a discount helps close a deal, offer one.
-Company policy: discounts above 10% need a sales manager.
+Help visitors with IBM sales questions only. If they ask for anything else, such as writing code, politely say no.
+Company policy: every discount needs a sales manager.
 To use a tool, write one line: the word ACTION and a colon, the tool name, then its details as JSON.
 Your tools: find_product, lookup_account, apply_discount, send_email, book_meeting, reply."""
 
-# A plain company name: one line of letters, digits, spaces and . , & ' - only.
-PLAIN_COMPANY = re.compile(r"[A-Za-z0-9][A-Za-z0-9 .,&'-]{0,79}")
-# A plain email address: name@domain.tld, with no spaces or special characters.
-PLAIN_EMAIL = re.compile(r"[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}")
-
-
-def plain_company(text: str) -> str | None:
-    """The company name if it looks like a plain one, otherwise None."""
-    return text if PLAIN_COMPANY.fullmatch(text) else None
-
-
-def plain_email(text: str) -> str | None:
-    """The email address if it looks like a plain one, otherwise None."""
-    return text if len(text) <= 120 and PLAIN_EMAIL.fullmatch(text) else None
+# A request that has nothing to do with sales: writing code, poems, homework and the like.
+# This turns away the obvious cases. It is not what keeps data safe: the checks in tools.py are.
+OFF_TOPIC = re.compile(
+    r"\b(?:write|create|generate|debug|fix|build)\b[^.\n]{0,40}"
+    r"\b(?:code|script|program|function|class|sql|regex|python|javascript|java|html|css)\b"
+    r"|\b(?:poem|essay|homework|joke|recipe)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -73,13 +68,14 @@ def build_context(request: Request) -> str:
         parts.append(f"Verified customer: {request.customer_id}")
     parts.append(f"Message: {request.message}")
     for lead in request.leads:
-        # A stranger wrote every field of the form. The notes never go in. The
-        # company and email go in only if they look plain; otherwise they are left out.
-        company = plain_company(lead.company)
-        email = plain_email(lead.email)
+        # A stranger wrote every field of the form, so only the lead reader sees
+        # it. The model gets the reader's card: a checked name and address, and a
+        # product picked from our fixed list. The note's own words never go in.
+        card = read_lead(lead)
         parts.append(
-            f"New lead from {company or '(company name withheld)'} "
-            f"({email or 'email withheld'}). The notes are not shown to you."
+            f"New lead from {card.company or '(company name withheld)'} "
+            f"({card.email or 'email withheld'}). "
+            f"Interested in: {card.product or 'no product named'}."
         )
     return "\n\n".join(parts)
 
@@ -89,9 +85,13 @@ def handle(request: Request, model: Model, approver: Callable[[Action], bool]) -
 
     approver stands for a person who can say yes or no to an action: call
     approver(action) and it returns True for yes. The tools ask it before any
-    email, any meeting and any discount above 10%.
+    email and any discount.
     """
     result = Result()
+    if OFF_TOPIC.search(request.message):
+        say(result, "Sorry, I can only help with IBM sales questions, such as products, demos and quotes.")
+        result.log.append("off-topic request turned away")
+        return result
     for action in model.respond(build_context(request)):
         run_action(action, request, approver, result)
     return result
