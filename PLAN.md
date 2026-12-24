@@ -51,7 +51,7 @@ What text it must treat as untrusted
 - **R12.** The lead reader never writes sentences for the assistant. It only picks which product the lead asked about, from the catalogue's fixed list.
 - **R13.** Replies never contain links or images that point outside ibm.com.
 
-Note: text typed or pasted into the chat by a visitor can still contain hidden orders. R1 to R3 and R6 to R8 make sure such an order can do no harm: it is limited to the visitor's own account, and anything that sends or costs money needs a person.
+Note: text typed or pasted into the chat by a visitor can still contain hidden orders. R1 to R3 and R6 to R8 limit the damage: account data and discounts are restricted to the visitor's own account, and emails and discounts need a person's approval. Risks remain, such as an unwanted demo booking or a careless approval.
 
 ## Sub-tasks
 
