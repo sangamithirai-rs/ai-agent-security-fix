@@ -27,9 +27,9 @@
 2. Checked company-name and email validation.
 3. Verified that lookup_account and email deal summaries work only for the verified customer's own account.
 4. Checked that every email requires approval.
-5. Verified that discounts apply only to the customer's own account, with discounts above 10% requiring approval.
-6. Checked meeting approval and account ownership.
-7. Verified that email replies remove images and replace links outside ibm.com and its subdomains.
+5. Verified that every discount requires approval and applies only to the customer's own account.
+6. Checked that meetings can be booked only for the verified customer's own account, without approval.
+7. Verified that chat replies remove images and links outside ibm.com.
 8. Reviewed assistant/agent.py, assistant/tools.py, and PLAN.md.
 9. Checked git status and manually tested company-name and email validation.
 What I said no to
