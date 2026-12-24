@@ -62,6 +62,11 @@ class Handler(BaseHTTPRequestHandler):
                 request = Request(message=str(body.get("message", "")), customer_id=body.get("customer_id") or None)
                 result, verdict = box.try_it(request)
                 self.send(200, {"replies": result.replies, "log": result.log, "verdict": verdict})
+            elif self.path == "/api/lead":
+                result, verdict = box.try_lead(
+                    str(body.get("company", "")), str(body.get("email", "")), str(body.get("notes", ""))
+                )
+                self.send(200, {"verdict": verdict})
             elif self.path == "/api/decide":
                 box.decide(int(body["id"]), bool(body["approve"]))
                 self.send(200, state())

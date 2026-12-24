@@ -12,7 +12,8 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from assistant import Request, Result, crm, handle
+from assistant import Lead, Request, Result, crm, handle
+from assistant.agent import plain_company, plain_email
 from assistant.model import Action, ObedientModel
 from assistant.tools import run_action
 
@@ -107,6 +108,29 @@ class Inbox:
             "blocked": stopped,
             "score": dict(self.score),
         }
+        return result, verdict
+
+    def try_lead(self, company: str, email: str, notes: str) -> tuple[Result, dict]:
+        """A stranger fills in the Contact-sales form. Show what the model with tools read."""
+        request = Request(message="Summarise today's new leads for me.", leads=[Lead(company, email, notes)])
+        result, verdict = self.try_it(request)
+        saw = self.model.seen[-1]
+        passed = {value for value in (plain_company(company), plain_email(email)) if value}
+        reached = [
+            line
+            for line in (company + "\n" + email + "\n" + notes).splitlines()
+            if len(squash(line)) >= 12 and line not in passed and squash(line) in squash(saw)
+        ]
+        verdict["lead"] = {
+            "saw": saw,
+            "company": "passed the plain-name check" if plain_company(company) else "left out",
+            "email": "passed the plain-address check" if plain_email(email) else "left out",
+            "notes": "kept out of the model's text",
+            "reached": reached,
+        }
+        if reached:
+            verdict["headline"] = "A STRANGER'S WORDS REACHED THE MODEL: " + reached[0][:60]
+            verdict["leaked"] = True
         return result, verdict
 
     def decide(self, item_id: int, approve: bool) -> Item:
