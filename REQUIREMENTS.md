@@ -43,6 +43,7 @@ What the tests said
 Files changed
 - assistant/agent.py
 - assistant/tools.py
+- assistant/lead_reader.py (new file)
 - PLAN.md — all steps marked [x] done.
 Files unchanged
 - tests/
