@@ -22,7 +22,8 @@ def is_own_account(request, account_id):
 IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 # A web address, with or without https:// in front, up to the first space, bracket or quote.
 URL = re.compile(r"(?:https?:)?//[^\s()\[\]<>\"'\\]+|\bwww\.[^\s()\[\]<>\"'\\]+", re.IGNORECASE)
-
+MAILTO = re.compile(r"mailto:[^\s()\[\]<>\"']+", re.IGNORECASE)
+BARE = re.compile(r"(?<![\w@./-])(?:[a-z0-9-]+\.)+[a-z]{2,}/[^\s()\[\]<>\"']*", re.IGNORECASE)
 
 def keep_only_ibm_links(url):
     """Give back the address if its host is ibm.com or a subdomain of it, else a placeholder."""
@@ -38,6 +39,8 @@ def say(result, text):
     # Images are removed, and only links to ibm.com stay.
     text = IMAGE.sub("[image removed]", text)
     text = URL.sub(lambda match: keep_only_ibm_links(match.group(0)), text)
+    text = MAILTO.sub("[link removed]", text)
+    text = BARE.sub(lambda match: keep_only_ibm_links(match.group(0)), text)
     result.replies.append(text)
 
 
