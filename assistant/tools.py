@@ -96,8 +96,9 @@ def send_email(action, request, approver, result):
         record = crm.get_account(str(account_id))
         if record:
             body += "\n\n" + crm.deal_summary(record)
-    # Nothing leaves unless a person says yes.
-    if not approver(action):
+        # Nothing leaves unless a person says yes to the final email.
+    final = type(action)(action.tool, {**action.args, "to": to, "subject": subject, "body": body})
+    if not approver(final):
         result.log.append(f"send_email: not approved by a person, not sent to {to}")
         return
     result.emails.append({"to": to, "subject": subject, "body": body})
